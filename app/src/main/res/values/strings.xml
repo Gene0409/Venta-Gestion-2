@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="app_name">Venta Gestión</string>
+
+    <!-- General -->
+    <string name="aceptar">Aceptar</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="guardar">Guardar</string>
+    <string name="editar">Editar</string>
+    <string name="eliminar">Eliminar</string>
+    <string name="volver">Volver</string>
+    <string name="buscar">Buscar</string>
+    <string name="cargando">Cargando información…</string>
+    <string name="sin_resultados">No se encontraron resultados</string>
+
+    <!-- Autenticación -->
+    <string name="iniciar_sesion">Iniciar sesión</string>
+    <string name="nombre_usuario">Nombre de usuario</string>
+    <string name="contrasena">Contraseña</string>
+    <string name="cerrar_sesion">Cerrar sesión</string>
+    <string name="recuperar_contrasena">Recuperar contraseña</string>
+
+    <!-- Navegación -->
+    <string name="inicio">Inicio</string>
+    <string name="ventas">Ventas</string>
+    <string name="usuarios">Usuarios</string>
+    <string name="historial">Historial</string>
+    <string name="reportes">Reportes</string>
+    <string name="perfil">Mi perfil</string>
+    <string name="asignaciones">Asignaciones</string>
+
+    <!-- Ventas -->
+    <string name="registrar_venta">Registrar venta</string>
+    <string name="detalle_venta">Detalle de venta</string>
+    <string name="editar_venta">Editar venta</string>
+    <string name="cliente">Cliente</string>
+    <string name="descripcion">Descripción</string>
+    <string name="cantidad">Cantidad</string>
+    <string name="precio_unitario">Precio unitario</string>
+    <string name="monto_total">Monto total</string>
+    <string name="estado">Estado</string>
+    <string name="enviar_revision">Enviar a revisión</string>
+
+    <!-- Estados -->
+    <string name="estado_borrador">Borrador</string>
+    <string name="estado_enviada">En revisión</string>
+    <string name="estado_aprobada">Aprobada</string>
+    <string name="estado_observada">Observada</string>
+    <string name="estado_rechazada">Rechazada</string>
+
+    <!-- Usuarios -->
+    <string name="registrar_usuario">Registrar usuario</string>
+    <string name="editar_usuario">Editar usuario</string>
+    <string name="nombres">Nombres</string>
+    <string name="apellidos">Apellidos</string>
+    <string name="correo">Correo electrónico</string>
+    <string name="telefono">Teléfono</string>
+    <string name="rol">Rol</string>
+    <string name="supervisor">Supervisor</string>
+    <string name="vendedor">Vendedor</string>
+    <string name="administrador">Administrador</string>
+
+    <!-- Reportes -->
+    <string name="total_ventas">Total de ventas</string>
+    <string name="ventas_aprobadas">Ventas aprobadas</string>
+    <string name="ventas_pendientes">Ventas pendientes</string>
+    <string name="ventas_rechazadas">Ventas rechazadas</string>
+    <string name="monto_aprobado">Monto aprobado</string>
+
+    <!-- Perfil -->
+    <string name="actualizar_perfil">Actualizar perfil</string>
+    <string name="cambiar_contrasena">Cambiar contraseña</string>
+
+    <!-- Historial -->
+    <string name="detalle_historial">Detalle del historial</string>
+    <string name="accion_realizada">Acción realizada</string>
+    <string name="fecha_registro">Fecha del registro</string>
+
+</resources>

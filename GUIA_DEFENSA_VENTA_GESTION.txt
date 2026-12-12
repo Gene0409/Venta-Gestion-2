@@ -1,0 +1,541 @@
+GUIA DE DEFENSA Y PRUEBAS - VENTA GESTION
+Fecha de referencia: 28-11-2026
+
+IMPORTANTE: Esta guia se basa en la estructura del proyecto VentaGestion_CORREGIDO_v4.zip revisada. Si despues modificaste archivos para resolver el permiso ACCESS_LOCAL_NETWORK de Android 17, conserva esos cambios.
+
+============================================================
+1. QUE DEBES ACLARAR SOBRE EL ALCANCE
+============================================================
+
+El proyecto revisado es una aplicacion de GESTION DE VENTAS.
+En el codigo no existe un modulo o entidad llamada Evento ni una pantalla de creacion de eventos.
+
+Los roles existentes son:
+- ADMINISTRADOR
+- SUPERVISOR
+- VENDEDOR
+
+Si la profesora usa el termino "ejecutivo" para referirse a la persona que registra ventas, muestra el rol VENDEDOR, que en el diagrama de caso se describe como equipo comercial.
+
+La aplicacion contiene un panel de actividad de ventas y un Historial de movimientos. No existe un modulo independiente llamado "Actividades" con alta/edicion de actividades.
+
+No afirmes que se crean eventos si la evaluadora se refiere a eventos reales. Si por "evento" quiso decir una operacion comercial, demuestra el registro de una venta. Si exige un modulo formal de eventos, hay que agregarlo; no esta en la version revisada.
+
+============================================================
+2. PREPARAR EL ENTORNO LOCAL
+============================================================
+
+Abre el proyecto Android principal en Android Studio.
+La carpeta VentaGestionBackend debe quedar dentro del proyecto padre, como ya la tienes.
+
+Terminal 1 de Android Studio: iniciar backend y MySQL
+
+cd .\VentaGestionBackend
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+$env:SPRING_PROFILES_ACTIVE = "local"
+docker compose up -d
+.\mvnw.cmd spring-boot:run
+
+Espera el mensaje parecido a:
+Tomcat started on port 8080
+Started VentaGestionBackendApplication
+
+No cierres esa terminal durante la demostracion.
+
+Terminal 2 (pulsar + para abrir otra terminal): verificar el backend
+
+Test-NetConnection 127.0.0.1 -Port 8080
+
+El resultado esperado es:
+TcpTestSucceeded : True
+
+La URL de Android Emulator debe permanecer en:
+http://10.0.2.2:8080/
+
+No uses localhost dentro del emulador.
+
+En AndroidManifest.xml deben estar los permisos de red que usa la instalacion:
+<uses-permission android:name="android.permission.INTERNET" />
+
+En el emulador API 37, si tu instalacion requiere el permiso de red local, conserva tambien ACCESS_LOCAL_NETWORK en el Manifest y concede el permiso cuando Android lo solicite. No elimines la correccion que hizo funcionar la conexion.
+
+Ejecuta la aplicacion Android con Run (triangulo verde).
+
+============================================================
+3. CUENTAS LOCALES DE DEMOSTRACION
+============================================================
+
+El perfil Spring 'local' crea estas cuentas si aun no existen:
+
+ADMINISTRADOR
+Usuario: admin
+Clave: admin123
+
+SUPERVISOR
+Usuario: supervisor
+Clave: super123
+
+VENDEDOR
+Usuario: vendedor
+Clave: vendedor123
+
+El vendedor inicial queda asignado al supervisor.
+Si estas cuentas ya existen en tu MySQL, el inicializador no reemplaza las claves ni los datos existentes.
+
+============================================================
+4. DEMOSTRACION POR ROL
+============================================================
+
+A. VENDEDOR (puedes presentarlo como ejecutivo comercial solo si la evaluadora usa ese nombre para el vendedor)
+
+1. Cierra sesion e inicia con vendedor / vendedor123.
+2. En el Menu principal muestra:
+   - Panel principal
+   - Catalogo de convenios
+   - Mis ventas
+   - Registrar venta
+   - Mi historial
+   - Mi perfil
+3. Entra a Catalogo de convenios y muestra que los convenios se cargan desde el backend mediante GET /api/convenios.
+4. Entra a Registrar venta.
+5. Ingresa cliente, contacto, convenio, codigo de autorizacion, descripcion, cantidad y precio unitario.
+6. Adjunta una imagen JPG, PNG o WEBP (maximo 8 MB segun el backend).
+7. Guarda la venta y despues enviala a revision.
+8. Muestra que la venta aparece en Mis ventas con su identificador y estado.
+
+B. SUPERVISOR
+
+1. Cierra sesion e inicia con supervisor / super123.
+2. Muestra el Menu principal:
+   - Panel principal
+   - Catalogo de convenios
+   - Revision de ventas
+   - Ventas del equipo
+   - Historial
+   - Reportes
+   - Mi perfil
+3. Entra en Revision de ventas.
+4. Busca la venta creada por el vendedor.
+5. Muestra cliente, codigo de autorizacion y comprobante.
+6. Prueba una accion por venta:
+   - Aprobar: cambia estado a APROBADA.
+   - Observar: exige una observacion y cambia estado a OBSERVADA.
+   - Rechazar: exige un motivo y cambia estado a RECHAZADA.
+7. Para demostrar las tres acciones, crea tres ventas de prueba distintas; no intentes aprobar, observar y rechazar la misma venta una detras de otra porque el estado cambia y las reglas pueden impedirlo.
+8. Muestra Ventas del equipo e Historial para evidenciar los movimientos.
+
+C. ADMINISTRADOR
+
+1. Cierra sesion e inicia con admin / admin123.
+2. Muestra:
+   - Gestion de ventas: consulta general.
+   - Gestion de usuarios: lista y administra cuentas.
+   - Asignacion de vendedores: asigna vendedores a supervisores.
+   - Catalogo de convenios.
+   - Historial.
+   - Reportes.
+3. Muestra que el administrador puede ver las ventas registradas por el vendedor y sus estados.
+
+D. ACTIVIDADES / HISTORIAL
+
+En la version revisada, lo equivalente a actividades es el panel de resumen y el Historial de movimientos. Muestra eventos de auditoria relacionados con ventas, por ejemplo:
+VENTA_CREADA, VENTA_ENVIADA, VENTA_APROBADA, VENTA_OBSERVADA y VENTA_RECHAZADA.
+El Historial no es un modulo CRUD independiente de actividades.
+
+============================================================
+5. API: DONDE ESTA Y COMO EXPLICARLA
+============================================================
+
+Hay dos consumos REST diferentes.
+
+A. API PROPIA (Spring Boot)
+
+En Android:
+VentaGestion/app/src/main/java/com/example/ventagestion2/data/remote/BackendApi.kt
+- Define AuthApi, VentaApi, RevisionApi, UsuarioApi, HistorialApi y ArchivoApi.
+
+VentaGestion/app/src/main/java/com/example/ventagestion2/data/remote/RetrofitClient.kt
+- Configura Retrofit.
+- BASE_URL = http://10.0.2.2:8080/ para emulador.
+- El interceptor agrega Authorization: Bearer <token> cuando existe una sesion JWT.
+
+VentaGestion/app/src/main/java/com/example/ventagestion2/data/remote/ApiDtos.kt
+- Define los objetos JSON de solicitud y respuesta (DTO).
+
+En Spring Boot:
+VentaGestionBackend/src/main/java/com/ventagestion/backend/controller/
+- AuthController.java
+- VentaController.java
+- RevisionVentaController.java
+- UsuarioController.java
+- ConvenioController.java
+- HistorialVentaController.java
+- ReporteController.java
+- ArchivoController.java
+
+Los controladores reciben solicitudes HTTP y delegan la logica a los servicios.
+
+Endpoints utiles para mostrar:
+POST /api/auth/login                 autentica y devuelve JWT
+GET  /api/auth/me                    perfil autenticado
+GET  /api/convenios                  catalogo de convenios
+POST /api/ventas                     crea una venta
+GET  /api/ventas/mis-ventas           ventas propias del vendedor
+POST /api/ventas/{id}/enviar          envia venta a revision
+GET  /api/revisiones/pendientes       ventas pendientes del supervisor
+POST /api/revisiones/{id}             aprobar/observar/rechazar
+GET  /api/historial/movimientos       historial visible para el rol
+POST /api/archivos                    sube comprobante
+GET  /api/usuarios                    lista usuarios (administrador)
+GET  /api/reportes/general            reporte general
+
+B. API EXTERNA (Mindicador)
+
+URL que puedes abrir directamente en Chrome:
+https://mindicador.cl/api/uf
+
+En el proyecto se encuentra en:
+- data/remote/BackendApi.kt: interfaz IndicadorExternoApi con @GET("uf").
+- data/remote/RetrofitClient.kt: cliente Retrofit separado con base URL https://mindicador.cl/api/.
+- data/remote/ApiDtos.kt: IndicadorSerieResponseDto y SerieIndicadorDto.
+- viewmodel/IndicadorUfViewModel.kt: consulta, revisa la respuesta y toma el registro mas reciente de la serie.
+- ui/screens/ReportesScreen.kt: muestra valor de 1 UF, fecha y monto aprobado convertido a UF.
+- ui/navigation/AppNavigation.kt: carga el indicador al iniciar sesion y envia el estado a Reportes.
+
+Como demostrar la importacion/consumo:
+1. Abre https://mindicador.cl/api/uf en Chrome. Se ve una respuesta JSON.
+2. Explica que la aplicacion hace un GET HTTPS a ese endpoint con Retrofit.
+3. Entra en Venta Gestion como administrador o supervisor.
+4. Abre Reportes.
+5. Muestra la tarjeta Indicador externo: Unidad de Fomento (UF).
+6. Pulsa Actualizar valor UF.
+7. Compara el valor y la fecha de la aplicacion con el JSON del navegador.
+
+Aclaracion tecnica: la app lee y transforma la respuesta JSON para mostrarla en Reportes. En el codigo revisado, el valor UF no se guarda como una fila en MySQL ni en Room; se mantiene en el estado de pantalla. No digas que se persiste en la base de datos.
+
+Para API propia, la ruta raiz / puede responder 403 porque no esta habilitada para acceso anonimo. Eso no significa que la API este caida. El login es POST /api/auth/login, no un GET desde Chrome.
+
+Prueba del endpoint de login desde una terminal PowerShell integrada en Android Studio:
+$body = @{ nombreUsuario = "admin"; password = "admin123" } | ConvertTo-Json
+$r = Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/auth/login" -Method POST -ContentType "application/json" -Body $body
+Write-Host "Login API correcto. Rol: $($r.rol)"
+
+Prueba de datos protegidos (no publiques ni compartas el token):
+$headers = @{ Authorization = "Bearer $($r.token)" }
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/convenios" -Headers $headers
+
+============================================================
+6. ESTADO REAL DE LAS PRUEBAS EN EL PROYECTO REVISADO
+============================================================
+
+En app/src/test/.../ExampleUnitTest.kt hay tres pruebas unitarias, pero son de ComisionUtils (calculo de comisiones), NO son pruebas de ViewModel.
+
+En app/src/androidTest/.../ExampleInstrumentedTest.kt hay una prueba instrumentada basica que comprueba el packageName. NO prueba la interaccion de login ni los menus.
+
+En el backend hay:
+- VentaGestionBackendApplicationTests: prueba que levanta el contexto con perfil test.
+- VentaServiceTest: tres pruebas de servicio para registrar venta, rechazar un rol incorrecto y enviar a revision.
+
+Por lo tanto, para cumplir literalmente "3 pruebas de ViewModel y 3 Android tests", debes agregar pruebas especificas. No presentes las tres pruebas de comisiones como si fueran pruebas de ViewModel.
+
+============================================================
+7. AGREGAR TRES PRUEBAS DE VIEWMODEL
+============================================================
+
+La forma mas sencilla en este proyecto es probar ConvenioViewModel, porque recibe ConvenioRepository por constructor y se puede reemplazar por un repositorio falso.
+
+A. Agrega en app/build.gradle.kts, dentro de dependencies:
+
+testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+
+Sincroniza Gradle.
+
+B. Crea la carpeta:
+app/src/test/java/com/example/ventagestion2/viewmodel/
+
+C. Crea ConvenioViewModelTest.kt con estos tests:
+
+package com.example.ventagestion2.viewmodel
+
+import com.example.ventagestion2.domain.model.Convenio
+import com.example.ventagestion2.domain.repository.ConvenioRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ConvenioViewModelTest {
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+    private lateinit var repository: FakeConvenioRepository
+
+    private val datos = listOf(
+        Convenio("DENT-001", "Plan dental familiar", "Dental", "Prestaciones dentales"),
+        Convenio("AUTO-001", "Servicio automotriz", "Automotriz", "Mantencion de vehiculos"),
+        Convenio("VET-001", "Atencion veterinaria", "Veterinario", "Consultas veterinarias")
+    )
+
+    @Before
+    fun preparar() {
+        Dispatchers.setMain(dispatcher)
+        repository = FakeConvenioRepository(datos)
+    }
+
+    @After
+    fun limpiar() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun cargaConveniosAlInicializar() = runTest(dispatcher) {
+        val viewModel = ConvenioViewModel(repository)
+        advanceUntilIdle()
+
+        assertEquals(3, viewModel.convenios.value.size)
+        assertEquals("DENT-001", viewModel.convenios.value.first().id)
+        assertFalse(viewModel.cargando.value)
+        assertNull(viewModel.mensajeError.value)
+    }
+
+    @Test
+    fun buscarConveniosFiltraPorNombre() = runTest(dispatcher) {
+        val viewModel = ConvenioViewModel(repository)
+        advanceUntilIdle()
+
+        viewModel.buscarConvenios("dental")
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.convenios.value.size)
+        assertEquals("DENT-001", viewModel.convenios.value.first().id)
+    }
+
+    @Test
+    fun muestraErrorCuandoRepositorioFalla() = runTest(dispatcher) {
+        repository.errorAlCargar = IllegalStateException("API no disponible")
+        val viewModel = ConvenioViewModel(repository)
+        advanceUntilIdle()
+
+        assertEquals("API no disponible", viewModel.mensajeError.value)
+        assertFalse(viewModel.cargando.value)
+    }
+
+    private class FakeConvenioRepository(
+        private val datos: List<Convenio>
+    ) : ConvenioRepository {
+        var errorAlCargar: Exception? = null
+
+        override suspend fun obtenerConvenios(): List<Convenio> {
+            errorAlCargar?.let { throw it }
+            return datos
+        }
+
+        override suspend fun obtenerPorId(id: String): Convenio? =
+            datos.firstOrNull { it.id == id }
+
+        override suspend fun buscarConvenios(texto: String): List<Convenio> =
+            datos.filter {
+                it.nombre.contains(texto, ignoreCase = true) ||
+                    it.categoria.contains(texto, ignoreCase = true) ||
+                    it.descripcion.contains(texto, ignoreCase = true)
+            }
+
+        override suspend fun obtenerPorCategoria(categoria: String): List<Convenio> =
+            datos.filter { it.categoria.equals(categoria, ignoreCase = true) }
+
+        override suspend fun obtenerConveniosRemotos(): List<Convenio> = obtenerConvenios()
+    }
+}
+
+Esto prueba:
+1. El ViewModel carga datos y actualiza el estado.
+2. La busqueda filtra los convenios.
+3. El ViewModel comunica un error y termina el indicador de carga.
+
+============================================================
+8. AGREGAR TRES PRUEBAS ANDROID (INSTRUMENTADAS)
+============================================================
+
+Estas pruebas interactuan con la app instalada en el emulador. Para demostrar la integracion real necesitan:
+- Emulador iniciado.
+- Docker/MySQL y Spring Boot ejecutandose en el PC.
+- Las cuentas locales existentes.
+- Permiso de red local concedido si el dispositivo API 37 lo requiere.
+
+Crea o reemplaza:
+app/src/androidTest/java/com/example/ventagestion2/VentaGestionAndroidTest.kt
+
+package com.example.ventagestion2
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class VentaGestionAndroidTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun administradorPuedeIniciarSesionYVeGestionUsuarios() {
+        iniciarSesion("admin", "admin123")
+        composeRule.onNodeWithText("Menú principal").assertIsDisplayed()
+        composeRule.onNodeWithText("Gestión de usuarios").assertExists()
+        composeRule.onNodeWithText("Asignación de vendedores").assertExists()
+    }
+
+    @Test
+    fun supervisorPuedeIniciarSesionYVeRevision() {
+        iniciarSesion("supervisor", "super123")
+        composeRule.onNodeWithText("Menú principal").assertIsDisplayed()
+        composeRule.onNodeWithText("Revisión de ventas").assertExists()
+        composeRule.onNodeWithText("Ventas del equipo").assertExists()
+    }
+
+    @Test
+    fun vendedorPuedeIniciarSesionYAbrirRegistroVenta() {
+        iniciarSesion("vendedor", "vendedor123")
+        composeRule.onNodeWithText("Menú principal").assertIsDisplayed()
+        composeRule.onNodeWithText("Registrar venta").performClick()
+        composeRule.onNodeWithText("Datos del cliente").assertIsDisplayed()
+        composeRule.onNodeWithText("Seleccionar convenio *").assertIsDisplayed()
+    }
+
+    private fun iniciarSesion(usuario: String, password: String) {
+        val campos = composeRule.onAllNodes(hasSetTextAction())
+        campos[0].performTextInput(usuario)
+        campos[1].performTextInput(password)
+
+        composeRule.onNode(
+            hasText("Iniciar sesión") and hasClickAction()
+        ).performClick()
+
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            composeRule.onAllNodesWithText("Menú principal").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+}
+
+Los textos anteriores usan las etiquetas exactas visibles en MenuPrincipal.kt. En el test del vendedor, "Datos del cliente" y "Seleccionar convenio *" corresponden a RegistrarVentaScreen.kt.
+
+============================================================
+9. EJECUTAR Y MOSTRAR LOS TESTS EN VERDE
+============================================================
+
+A. Tres pruebas de ViewModel + unit tests existentes
+
+Abre terminal en la carpeta VentaGestion (la carpeta Android, donde esta gradlew.bat):
+
+.\gradlew.bat testDebugUnitTest
+
+En Android Studio tambien puedes ir a:
+app > Tasks > verification > testDebugUnitTest
+
+En el panel de resultados, expande ExampleUnitTest y ConvenioViewModelTest.
+La evidencia esperada para ViewModel es que aparezcan 3 tests de ConvenioViewModelTest aprobados.
+
+B. Tres Android instrumented tests
+
+Antes inicia el backend y deja la terminal ejecutandose.
+En la carpeta Android ejecuta:
+
+.\gradlew.bat connectedDebugAndroidTest
+
+O desde Android Studio:
+app > Tasks > verification > connectedDebugAndroidTest
+
+La evidencia esperada es 3 tests de VentaGestionAndroidTest aprobados en el emulador.
+
+C. Pruebas del backend
+
+En otra terminal situada dentro de VentaGestionBackend:
+
+.\mvnw.cmd test
+
+Se ejecuta el test de contexto y las tres pruebas de VentaServiceTest.
+El perfil test utiliza H2 en memoria, por lo que estas pruebas no requieren borrar ni usar la base local MySQL.
+
+No mezcles resultados: testDebugUnitTest son pruebas locales de JVM; connectedDebugAndroidTest ejecuta la app en un emulador; mvnw test ejecuta pruebas del backend.
+
+============================================================
+10. VERIFICAR DATOS EN MYSQL DESPUES DE LA DEMOSTRACION
+============================================================
+
+En MySQL Workbench:
+
+USE venta_gestion;
+SHOW TABLES;
+SELECT id, nombre_usuario, rol, activo FROM usuarios;
+SELECT id, cliente_nombre, vendedor_id, supervisor_id, monto_total, estado FROM ventas ORDER BY id DESC;
+SELECT id, venta_id, usuario_id, accion, detalle, fecha FROM historial_cambios_venta ORDER BY id DESC;
+SELECT id, nombre, categoria, porcentaje_comision, activo FROM convenios;
+
+Para la defensa, crea una venta desde el vendedor y luego muestra que el registro aparece en MySQL. Despues revisala como supervisor y vuelve a consultar ventas e historial para demostrar que el estado y la auditoria cambiaron.
+
+============================================================
+11. ORDEN RECOMENDADO DE LA DEFENSA (10-15 MINUTOS)
+============================================================
+
+1. Mostrar el proyecto Android y explicar Kotlin + Jetpack Compose.
+2. Mostrar VentaGestionBackend y explicar Spring Boot + controladores REST + servicios + MySQL.
+3. Iniciar la app como vendedor y registrar/enviar una venta.
+4. Entrar como supervisor y aprobar una venta; observar otra y rechazar una tercera.
+5. Entrar como administrador y mostrar usuarios, asignaciones, ventas, historial y reportes.
+6. Mostrar Mindicador en Chrome y despues el valor UF cargado en Reportes.
+7. Mostrar el codigo API (BackendApi.kt, RetrofitClient.kt, ApiDtos.kt y controladores Spring).
+8. Ejecutar los tres tests de ViewModel y comprobar resultado verde.
+9. Ejecutar los tres Android instrumented tests y comprobar resultado verde.
+10. Mostrar MySQL Workbench con los registros y estados persistidos.
+
+============================================================
+12. PREGUNTAS QUE DEBES PODER RESPONDER
+============================================================
+
+- Donde esta la API propia?
+  En VentaGestionBackend, en los controladores REST dentro de src/main/java/com/ventagestion/backend/controller.
+
+- Como se conecta Android?
+  Retrofit esta en data/remote/RetrofitClient.kt y las interfaces HTTP en BackendApi.kt. El interceptor agrega el JWT al header Authorization.
+
+- Que API externa se consume?
+  Mindicador, endpoint GET https://mindicador.cl/api/uf.
+
+- Que dato trae?
+  Una serie de valores historicos de la UF con fecha y valor. El ViewModel elige el registro mas reciente de la respuesta.
+
+- Donde se muestra?
+  En ReportesScreen, en la tarjeta del indicador externo UF.
+
+- Se guarda la UF en MySQL?
+  No en el codigo revisado: se consume y muestra en la pantalla, pero no se persiste.
+
+- Que pruebas existian inicialmente?
+  Tres pruebas unitarias de ComisionUtils, una instrumentada basica de packageName y tres pruebas de servicio de VentaService mas una prueba de contexto en el backend.
+
+- Hay eventos y actividades como modulos separados?
+  No en la version revisada. Hay ventas, roles, dashboard e historial de movimientos. Si el requisito es un modulo real de eventos/actividades, debe implementarse aparte.
+
+FIN DE LA GUIA

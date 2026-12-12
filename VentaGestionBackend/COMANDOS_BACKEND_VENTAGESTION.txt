@@ -1,0 +1,93 @@
+COMANDOS PARA INICIAR VENTAGESTION (ANDROID + SPRING BOOT + MYSQL)
+===================================================================
+
+IMPORTANTE
+----------
+Ejecuta estos comandos en la terminal PowerShell integrada de Android Studio.
+Antes de ejecutar los comandos, asegúrate de estar dentro de la carpeta
+VentaGestionBackend, donde se encuentra el archivo pom.xml.
+
+Ruta usada en tu computador:
+C:\Users\asrie\StudioProjects\VentaGestion\VentaGestionBackend
+
+1. ENTRAR A LA CARPETA DEL BACKEND
+----------------------------------
+Si la terminal está en otra carpeta, ejecuta:
+
+cd "C:\Users\asrie\StudioProjects\VentaGestion\VentaGestionBackend"
+
+Comprueba que existe pom.xml:
+
+dir .\pom.xml
+
+2. CONFIGURAR JAVA PARA LA TERMINAL ACTUAL
+------------------------------------------
+Ejecuta estas dos líneas cada vez que abras una terminal nueva, salvo que
+JAVA_HOME ya esté configurado correctamente:
+
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+
+3. COMPROBAR JAVA Y MAVEN
+-------------------------
+echo $env:JAVA_HOME
+java -version
+javac -version
+.\mvnw.cmd -version
+
+Si estos comandos muestran información de Java y Maven, continúa.
+
+4. INICIAR MYSQL CON DOCKER
+---------------------------
+docker compose up -d
+
+Comprobar que el contenedor está activo:
+
+docker ps
+
+5. INICIAR SPRING BOOT
+----------------------
+$env:SPRING_PROFILES_ACTIVE = "local"
+.\mvnw.cmd spring-boot:run
+
+Mantén esta terminal abierta mientras utilizas la aplicación. Cuando Spring
+Boot arranque correctamente, normalmente mostrará que Tomcat está escuchando
+en el puerto 8080.
+
+6. COMPROBAR MYSQL DESDE MYSQL WORKBENCH
+----------------------------------------
+Ejecuta estas consultas:
+
+USE venta_gestion;
+SHOW TABLES;
+
+Para ver los registros iniciales:
+
+SELECT id, nombre_usuario, rol, activo FROM usuarios;
+SELECT * FROM convenios;
+
+7. DIRECCIONES PARA LAS PRUEBAS
+-------------------------------
+Backend desde Windows:
+http://localhost:8080
+
+Backend desde el emulador Android:
+http://10.0.2.2:8080
+
+Backend desde un teléfono físico:
+http://IP_LOCAL_DE_TU_PC:8080
+
+NOTAS IMPORTANTES
+-----------------
+- El valor JAVA_HOME indicado corresponde a la ruta que apareció en tu
+  computador. Si instalas o mueves Android Studio, puede cambiar.
+- La configuración de $env:JAVA_HOME y $env:Path afecta solamente a la
+  terminal PowerShell actual. En una terminal nueva, repite el paso 2 si
+  todavía no configuraste las variables de entorno de Windows.
+- No cierres la terminal donde está ejecutándose spring-boot:run mientras
+  realizas pruebas desde Android.
+- Si Docker ya tiene MySQL iniciado, docker compose up -d no debería borrar
+  los datos; no ejecutes comandos de eliminación de volúmenes si quieres
+  conservar la base de datos.
+- Si aparece un error, conserva el texto completo de la consola para poder
+  identificar en qué etapa ocurre.

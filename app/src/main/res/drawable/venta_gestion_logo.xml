@@ -1,0 +1,40 @@
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- Fondo corporativo -->
+    <path
+        android:fillColor="#10233F"
+        android:pathData="M20,0 L100,0 Q120,0 120,20 L120,100 Q120,120 100,120 L20,120 Q0,120 0,100 L0,20 Q0,0 20,0 Z"/>
+
+    <!-- Barras del gráfico -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M25,73 L39,73 L39,94 L25,94 Z"/>
+
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M46,55 L60,55 L60,94 L46,94 Z"/>
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,35 L81,35 L81,94 L67,94 Z"/>
+
+    <!-- Línea de crecimiento -->
+    <path
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M24,49 L43,38 L58,43 L86,20"/>
+
+    <!-- Flecha -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M75,20 L90,17 L87,32 Z"/>
+
+</vector>

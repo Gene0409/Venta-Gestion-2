@@ -1,0 +1,31 @@
+
+# Android y Gradle
+.gradle/
+.kotlin/
+**/build/
+local.properties
+.idea/
+*.iml
+
+# Claves y firmas privadas
+Keys/
+*.jks
+*.keystore
+*.p12
+*.key
+
+# Configuración privada
+.env
+.env.*
+!.env.example
+
+# Archivos temporales
+*.log
+.DS_Store
+Thumbs.db
+
+# APK y archivos de publicación
+app/release/
+
+# Configuración local del backend
+**/application-local.properties

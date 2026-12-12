@@ -1,0 +1,20 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: venta-gestion-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: venta_local_2026
+      MYSQL_DATABASE: venta_gestion
+      TZ: America/Santiago
+    ports:
+      - "3306:3306"
+    volumes:
+      - venta_gestion_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pventa_local_2026"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  venta_gestion_mysql:

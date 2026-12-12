@@ -1,0 +1,380 @@
+REGISTRO DE CAMBIOS — VENTA GESTION
+===================================
+
+Alcance
+-------
+Se corrigieron e integraron los dos proyectos entregados: la aplicación Android
+(VentaGestion) y el backend Spring Boot (VentaGestionBackend).
+
+Se conservó la estructura original de directorios, los nombres de los proyectos,
+los paquetes Kotlin/Java y la distribución de capas. No se renombraron ni movieron
+carpetas o paquetes. No se eliminó ningún archivo fuente existente.
+
+Comparación con los ZIP originales:
+- Android: 5 archivos agregados, 29 archivos modificados y 0 eliminados.
+- Backend: 15 archivos agregados, 16 archivos modificados y 0 eliminados.
+- Los únicos elementos excluidos del ZIP de entrega son archivos generados o
+  específicos del computador: .git, .gradle, .idea, local.properties, build,
+  target y archivos de ejecución temporal. No son código fuente del proyecto.
+
+
+A. APLICACIÓN ANDROID — VentaGestion/
+====================================
+
+ARCHIVOS AGREGADOS
+------------------
+
+1. app/src/main/java/com/example/ventagestion2/data/remote/ApiDtos.kt
+   - DTOs para login, usuarios, ventas, revisiones, historial, subida de archivos,
+     convenios e indicador UF externo.
+   - Se separan las respuestas de red de las entidades Room.
+
+2. app/src/main/java/com/example/ventagestion2/data/remote/ApiMapper.kt
+   - Conversión de respuestas REST a entidades Room.
+   - Conversión de usuario local a DTO de actualización.
+   - Conversión y normalización de fechas recibidas del servidor.
+
+3. app/src/main/java/com/example/ventagestion2/data/remote/BackendApi.kt
+   - Interfaces Retrofit para autenticación, ventas, revisiones, usuarios,
+     historial, comprobantes e indicador externo.
+   - Se centralizan las rutas HTTP usadas por la app.
+
+4. app/src/main/java/com/example/ventagestion2/data/remote/SessionManager.kt
+   - Persistencia local del token JWT de sesión.
+   - Funciones para guardar, consultar y eliminar el token.
+
+5. app/src/main/java/com/example/ventagestion2/viewmodel/IndicadorUfViewModel.kt
+   - Estado y carga del valor UF desde Mindicador.
+   - Separa el consumo de API externa de la lógica de reportes.
+
+ARCHIVOS MODIFICADOS
+--------------------
+
+6. .gitignore
+   - Se excluyen llaves de firma JKS/keystore y archivos locales sensibles.
+
+7. app/build.gradle.kts
+   - Se agregan Retrofit, Gson Converter, OkHttp y Coil Network para comunicación
+     HTTP y visualización de comprobantes remotos.
+   - Se incorpora configuración opcional de firma Release mediante variables
+     de entorno; no se guardan contraseñas ni llaves en el proyecto.
+   - Se mantienen los plugins y la estructura de módulos del proyecto.
+
+8. app/src/main/AndroidManifest.xml
+   - Se agrega permiso INTERNET.
+   - Se permite HTTP sin TLS para pruebas locales contra el backend local.
+     Esta configuración no debe usarse en producción.
+
+9. app/src/main/java/com/example/ventagestion2/VentaGestionApp.kt
+   - Se configura Coil con el cliente HTTP autenticado para que los comprobantes
+     protegidos puedan cargarse enviando el token JWT.
+
+10. app/src/main/java/com/example/ventagestion2/data/AppContainer.kt
+    - Se inicializa Retrofit con SessionManager.
+    - El inicio de sesión ahora se valida contra Spring Boot y conserva el JWT.
+    - Se obtiene el perfil real desde /api/auth/me.
+    - Se cargan usuarios y relaciones necesarios según el rol autenticado.
+    - Se limpia la caché local previa al cambiar de cuenta para evitar colisiones
+      de IDs y exposición accidental de información de otra sesión.
+    - Se implementa el cambio de contraseña contra el servidor.
+
+11. app/src/main/java/com/example/ventagestion2/data/local/AppDatabase.kt
+    - Room pasa a versión 3.
+    - Se agrega migración 2 -> 3 para observacionVendedor.
+    - Se conservan las migraciones anteriores; no se fuerza destrucción de la DB.
+
+12. app/src/main/java/com/example/ventagestion2/data/local/dao/HistorialDao.kt
+    - Se agregan operaciones de guardado por lote y limpieza para sincronizar
+      el historial remoto con la caché local.
+
+13. app/src/main/java/com/example/ventagestion2/data/local/dao/UsuarioDao.kt
+    - Se agregan operaciones upsert, guardado por lote y limpieza para sincronizar
+      usuarios del servidor en Room.
+
+14. app/src/main/java/com/example/ventagestion2/data/local/dao/VentaDao.kt
+    - Se agregan operaciones upsert, guardado por lote y limpieza de ventas para
+      reflejar de forma segura los IDs canónicos de MySQL en Room.
+
+15. app/src/main/java/com/example/ventagestion2/data/local/entity/VentaEntity.kt
+    - Se incorpora observacionVendedor a la entidad local para no perder la
+      información ingresada por quien registra la venta.
+
+16. app/src/main/java/com/example/ventagestion2/data/remote/ConvenioApi.kt
+    - Se corrige la ruta del catálogo para usar /api/convenios, coincidente con
+      el controlador de Spring Boot.
+
+17. app/src/main/java/com/example/ventagestion2/data/remote/RetrofitClient.kt
+    - Se configura la URL de emulador Android http://10.0.2.2:8080/.
+    - Se agrega interceptor Bearer JWT para todas las llamadas al backend.
+    - Se agregan APIs remotas para ventas, autenticación, revisiones, usuarios,
+      historial y archivos.
+    - Se configura cliente Retrofit separado para Mindicador (API UF externa).
+    - Se agregan verificaciones comunes de respuestas HTTP y mensajes de error.
+
+18. app/src/main/java/com/example/ventagestion2/data/repository/ConvenioRepositoryImpl.kt
+    - El catálogo intenta consultar el endpoint de Spring Boot.
+    - Se conserva la alternativa local para permitir visualizar el catálogo si
+      el backend temporalmente no responde.
+
+19. app/src/main/java/com/example/ventagestion2/data/repository/HistorialRepositoryImpl.kt
+    - Se sincronizan movimientos de auditoría desde el backend.
+    - Se conserva caché Room y se incorporan usuarios remotos que participan en
+      movimientos sin estar todavía en la caché local.
+    - Se filtra el historial según el acceso que entrega el servidor al rol.
+
+20. app/src/main/java/com/example/ventagestion2/data/repository/UsuarioRepositoryImpl.kt
+    - Las actualizaciones, activaciones, desactivaciones y asignaciones de
+      supervisores se envían a Spring Boot antes de reflejarse en Room.
+    - Se agregan conversiones para DTO y manejo de errores HTTP.
+
+21. app/src/main/java/com/example/ventagestion2/data/repository/VentaRepositoryImpl.kt
+    - Crear, editar, enviar, revisar y eliminar borradores se realiza contra REST.
+    - Las ventas se sincronizan desde el servidor según el rol: vendedor,
+      supervisor o administrador.
+    - Se valida propietario, rol, cantidad, precio y monto total.
+    - Las imágenes content:// del teléfono se suben como multipart a /api/archivos.
+    - La venta guarda una ruta relativa del servidor, no una URI privada del móvil.
+    - Se conserva Room como caché local de datos que tienen su origen en MySQL.
+
+22. app/src/main/java/com/example/ventagestion2/domain/repository/HistorialRepository.kt
+    - Se incorpora la operación suspendida de sincronización remota del historial.
+
+23. app/src/main/java/com/example/ventagestion2/domain/repository/VentaRepository.kt
+    - Se incorpora la operación de sincronización de ventas por usuario y rol.
+
+24. app/src/main/java/com/example/ventagestion2/ui/components/VentaRevisionCard.kt
+    - Se visualizan código de autorización y observaciones del vendedor.
+    - Se muestra el comprobante desde la ruta remota protegida, utilizando el
+      cliente Coil autenticado.
+
+25. app/src/main/java/com/example/ventagestion2/ui/navigation/AppNavigation.kt
+    - El flujo de navegación usa la sesión validada por el backend.
+    - Se cargan ventas según el rol; el supervisor sincroniza las asignadas.
+    - Antes de presentar el historial se actualizan ventas y movimientos remotos.
+    - Se conecta la carga de convenios y el indicador UF.
+
+26. app/src/main/java/com/example/ventagestion2/ui/screens/EditarVentaScreen.kt
+    - Se expone el campo de observaciones del vendedor durante la edición.
+
+27. app/src/main/java/com/example/ventagestion2/ui/screens/RegistrarVentaScreen.kt
+    - Se valida la información requerida para registrar la venta.
+    - Se solicita código de autorización y selección de comprobante.
+    - Se conserva el permiso de lectura de la imagen seleccionada para completar
+      la subida multipart.
+
+28. app/src/main/java/com/example/ventagestion2/ui/screens/ReportesScreen.kt
+    - Se incorpora la presentación de UF y la conversión de montos aprobados a UF.
+
+29. app/src/main/java/com/example/ventagestion2/ui/screens/RevisionVentasScreen.kt
+    - Se agrega búsqueda/filtro por cliente, identificador, código de autorización
+      y descripción/servicio para facilitar la revisión.
+
+30. app/src/main/java/com/example/ventagestion2/viewmodel/HistorialViewModel.kt
+    - Se agrega sincronización suspendida para cargar primero el historial remoto.
+
+31. app/src/main/java/com/example/ventagestion2/viewmodel/UsuarioViewModel.kt
+    - Inicio de sesión remoto mediante AppContainer/JWT.
+    - Alta de usuarios desde el panel administrativo mediante el endpoint REST.
+    - Cambio de contraseña mediante backend.
+    - La creación inicial local del administrador queda desactivada en el flujo
+      normal: la cuenta de demostración inicial se crea en el backend local.
+
+32. app/src/main/java/com/example/ventagestion2/viewmodel/VentaViewModel.kt
+    - Se agrega sincronización explícita con backend para ventas por rol.
+
+33. app/src/test/java/com/example/ventagestion2/ExampleUnitTest.kt
+    - Se agregan pruebas unitarias del cálculo de comisión simulada del 5 % y
+      del tratamiento de importes no positivos.
+
+34. gradlew
+    - Se corrigen finales de línea y permiso de ejecución del wrapper Unix.
+
+
+B. BACKEND — VentaGestionBackend/
+=================================
+
+ARCHIVOS AGREGADOS
+------------------
+
+1. .env.example
+   - Plantilla de variables de entorno de base de datos, JWT y almacenamiento
+     de comprobantes para personalizar el entorno local.
+
+2. compose.yaml
+   - Servicio MySQL 8.4 con base de datos local, puerto 3306, volumen persistente
+     y comprobación de salud para pruebas.
+
+3. iniciar_backend_local.bat
+   - Script Windows que inicia MySQL mediante Docker Compose, espera disponibilidad
+     y ejecuta Spring Boot con el perfil local.
+
+4. src/main/java/com/ventagestion/backend/config/LocalDataInitializer.java
+   - Crea cuentas demo admin, supervisor y vendedor con claves BCrypt si todavía
+     no existen y deja un vendedor asignado al supervisor.
+   - Crea convenios de demostración si no existen.
+
+5. src/main/java/com/ventagestion/backend/controller/ArchivoController.java
+   - Endpoint autenticado para subir comprobantes de imagen y recuperarlos.
+   - Valida tamaño, MIME permitido, nombres generados y rutas de archivo.
+
+6. src/main/java/com/ventagestion/backend/dto/archivo/ArchivoResponse.java
+   - Respuesta REST para informar nombre y ruta relativa del archivo subido.
+
+7. src/main/java/com/ventagestion/backend/dto/usuario/CambiarPasswordRequest.java
+   - DTO validado para cambio de contraseña.
+
+8. src/main/java/com/ventagestion/backend/dto/usuario/UsuarioCrearRequest.java
+   - DTO para crear cuentas desde el panel de administración.
+
+9. src/main/java/com/ventagestion/backend/dto/venta/CambioVentaResponse.java
+   - DTO para exponer movimientos de auditoría sin devolver directamente la entidad.
+
+10. src/main/java/com/ventagestion/backend/entity/CambioVenta.java
+    - Entidad JPA para registrar cada evento/cambio de una venta con actor,
+      acción, detalle y fecha.
+
+11. src/main/java/com/ventagestion/backend/repository/CambioVentaRepository.java
+    - Consultas para recuperar movimientos vinculados a una venta y usuario.
+
+12. src/main/java/com/ventagestion/backend/service/CambioVentaService.java
+    - Registro centralizado de auditoría y filtrado según las ventas accesibles
+      por el administrador, supervisor o vendedor autenticado.
+
+13. src/main/resources/application-local.properties
+    - Configuración del perfil local MySQL, JWT de demostración y JPA.
+
+14. src/main/resources/application-test.properties
+    - Configuración H2 en memoria para pruebas automatizadas.
+
+15. src/test/java/com/ventagestion/backend/service/VentaServiceTest.java
+    - Pruebas unitarias de registro, cálculo de total, rechazo de rol incorrecto
+      y envío de venta con registro de auditoría.
+
+ARCHIVOS MODIFICADOS
+--------------------
+
+16. .gitignore
+    - Se excluyen .env reales, logs y comprobantes subidos; se conserva la
+      plantilla .env.example.
+
+17. pom.xml
+    - Se agregan dependencias de pruebas y H2 para ejecutar test sin MySQL.
+    - Se conserva Spring Boot, Java y las capas principales del backend.
+
+18. src/main/java/com/ventagestion/backend/config/SecurityConfig.java
+    - Se protege toda la API salvo POST /api/auth/login.
+    - Se configura JWT stateless y control de roles por método.
+
+19. src/main/java/com/ventagestion/backend/controller/AuthController.java
+    - Se mantiene login público y se incorpora consulta autenticada del perfil.
+    - Se retira el registro público de cuentas para que las altas se hagan desde
+      el administrador.
+
+20. src/main/java/com/ventagestion/backend/controller/HistorialVentaController.java
+    - Se agregan rutas para consultar movimientos de auditoría generales y por
+      venta, aplicando las restricciones del usuario autenticado.
+
+21. src/main/java/com/ventagestion/backend/controller/RevisionVentaController.java
+    - Se amplía la consulta de ventas asignadas para que el supervisor pueda
+      sincronizar las ventas de su cartera, además de las pendientes.
+    - Se devuelve DTO de respuesta y no la entidad JPA directa.
+
+22. src/main/java/com/ventagestion/backend/controller/UsuarioController.java
+    - Se incorpora creación administrativa de usuarios y cambio seguro de clave.
+    - Se agregan activar/desactivar y asignar/quitar supervisor.
+    - Se restringen las operaciones administrativas por rol.
+
+23. src/main/java/com/ventagestion/backend/controller/VentaController.java
+    - Se agregan edición de venta y eliminación de borrador.
+    - Se consultan ventas del vendedor y todas las ventas para administrador.
+    - Se restringe cada operación por rol y propiedad de la venta.
+
+24. src/main/java/com/ventagestion/backend/dto/venta/VentaRequest.java
+    - Se agrega observacionVendedor y validación de campos necesarios para
+      registro y revisión.
+
+25. src/main/java/com/ventagestion/backend/dto/venta/VentaResponse.java
+    - Se incluye observacionVendedor en la respuesta enviada a Android.
+
+26. src/main/java/com/ventagestion/backend/entity/Venta.java
+    - Se agrega persistencia de observacionVendedor.
+
+27. src/main/java/com/ventagestion/backend/service/RevisionVentaService.java
+    - Se exige comentario en observaciones y rechazos.
+    - Se comprueba que el supervisor tenga asignada la venta y que esté enviada.
+    - Se registra cada decisión en la tabla de auditoría.
+    - Se transforma a DTO dentro de la transacción para evitar problemas de
+      carga diferida de relaciones JPA.
+
+28. src/main/java/com/ventagestion/backend/service/UsuarioService.java
+    - Se agregan operaciones de alta administrativa y actualización de clave con
+      BCrypt; se mantiene la asignación controlada de supervisores.
+
+29. src/main/java/com/ventagestion/backend/service/VentaService.java
+    - Se centralizan registro, actualización, envío y eliminación de borradores.
+    - Se valida el rol/propietario, la asignación, los importes y el estado.
+    - Se registran eventos de auditoría para las transiciones principales.
+    - Se impide guardar URI locales del teléfono como si fueran archivos remotos:
+      la referencia del comprobante debe apuntar al endpoint de archivos.
+
+30. src/main/resources/application.properties
+    - Se fija puerto configurable, perfil local predeterminado, límite de subida
+      de 8 MB y carpeta configurable de almacenamiento.
+
+31. src/test/java/com/ventagestion/backend/VentaGestionBackendApplicationTests.java
+    - Se ejecuta la prueba de contexto con perfil test y H2 en memoria, separada
+      de la base MySQL de desarrollo.
+
+
+C. INTEGRACIÓN FUNCIONAL INCORPORADA
+===================================
+
+- Autenticación: Android envía usuario/clave a Spring Boot, recibe JWT, lo conserva
+  localmente y lo agrega como Bearer en las llamadas protegidas.
+- Fuente de datos: MySQL es la fuente canónica de usuarios, ventas, revisiones y
+  auditoría; Room queda como caché para la interfaz Android.
+- Roles: vendedor, supervisor y administrador reciben conjuntos de ventas según
+  sus permisos y asignaciones verificadas en el backend.
+- Registro y envío: el vendedor crea una venta y la envía a revisión en el servidor.
+- Revisión: el supervisor asignado puede aprobar, observar o rechazar; las últimas
+  dos decisiones requieren justificación.
+- Comprobantes: Android sube el archivo al backend; el servidor lo almacena y
+  devuelve una ruta relativa que funciona desde otras instalaciones/dispositivos.
+- Auditoría: cada cambio importante queda registrado en una tabla de movimientos
+  y se puede consultar respetando el rol y la propiedad de cada venta.
+- Convenios: Android consume el catálogo real de Spring Boot.
+- API externa: Android consulta el indicador UF de Mindicador para reportes.
+
+
+D. CONFIGURACIÓN Y PRUEBAS
+=========================
+
+- Se agregó README_PRUEBAS_LOCALES.md en la raíz del paquete de entrega con
+  requisitos, arranque, URLs, cuentas demo, flujo de prueba, API y firma Release.
+- Se agregó compose.yaml para ejecutar MySQL local con Docker.
+- Las cuentas iniciales demo son: admin/admin123, supervisor/super123 y
+  vendedor/vendedor123. Son solo para pruebas locales.
+- Emulador: Android usa http://10.0.2.2:8080/.
+- Teléfono físico: se debe sustituir BASE_URL en RetrofitClient.kt por la IP LAN
+  del computador y permitir el puerto 8080 en el firewall.
+- Se dejó configuración condicional de firma Release por variables de entorno.
+  No se genera ni incluye una llave privada JKS.
+
+
+E. VALIDACIÓN Y LIMITACIONES CONOCIDAS
+=====================================
+
+- Se revisaron rutas, DTOs, controladores, configuración XML/TOML, estructura de
+  Room y mapeos principales entre Android y backend.
+- Se intentó ejecutar el wrapper Gradle para compilar Kotlin y Maven para compilar
+  Spring Boot. En este entorno, Gradle 9.6.0 y Maven 3.10.1 no pudieron descargarse
+  porque no hubo resolución DNS/conectividad hacia los servidores de distribución.
+- Por lo anterior, NO se declara una compilación exitosa ni pruebas automáticas
+  ejecutadas con éxito en esta sesión. Deben ejecutarse en el computador local con
+  Internet y Android SDK configurado; los comandos están en README.
+- No se incluye un APK firmado: la firma necesita una llave JKS creada y guardada
+  por el usuario. El proyecto contiene la configuración y los pasos para generarlo.
+- Las credenciales y secreto JWT de ejemplo son solo para pruebas en localhost;
+  deben reemplazarse antes de cualquier despliegue público.
+
+Fin del registro.
