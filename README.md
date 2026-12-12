@@ -6,8 +6,8 @@ Aplicación móvil Android para registrar, administrar, revisar y consultar vent
 
 ## Integrantes
 
-- Integrante 1: **[Completar nombre y apellido]**
-- Integrante 2: **[Completar nombre y apellido]**
+- Integrante 1: **Gabriel Caceres**
+- Integrante 2: **Genesis Lincoqueo**
 
 Completar los nombres reales antes de publicar el repositorio.
 
